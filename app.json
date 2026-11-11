@@ -24,6 +24,15 @@
     ],
     "experiments": {
       "typedRoutes": true
+    },
+    "extra": {
+      "router": {},
+      "eas": {
+        "projectId": "eed0c4ed-5fc1-4d7c-b415-948e9b2119e5"
+      }
+    },
+    "android": {
+      "package": "com.numan067.bordrohesaplama"
     }
   }
 }
