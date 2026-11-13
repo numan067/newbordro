@@ -1,18 +1,39 @@
 import 'react-native-url-polyfill/auto';
-import { createClient } from '@supabase/supabase-js';
+import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 
-const supabaseUrl = process.env.EXPO_PUBLIC_SUPABASE_URL?.trim() || '';
-const supabaseAnonKey = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY?.trim() || '';
+const supabaseUrl = process.env.EXPO_PUBLIC_SUPABASE_URL?.trim() ?? '';
+const supabaseAnonKey = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY?.trim() ?? '';
+const supabaseConfigured =
+  /^https?:\/\//i.test(supabaseUrl) && supabaseAnonKey.length > 0;
 
-const fallbackUrl = 'https://example.supabase.co';
-const fallbackAnonKey = 'public-anon-key';
+let client: SupabaseClient | undefined;
 
-export const isSupabaseConfigured = () => Boolean(supabaseUrl && supabaseAnonKey);
+export const isSupabaseConfigured = () => supabaseConfigured;
 
-export const supabase = createClient(
-  isSupabaseConfigured() ? supabaseUrl : fallbackUrl,
-  isSupabaseConfigured() ? supabaseAnonKey : fallbackAnonKey,
-);
+function getSupabaseClient(): SupabaseClient {
+  if (!supabaseConfigured) {
+    throw new Error(
+      'Supabase is not configured. Add EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_ANON_KEY to the EAS build environment.',
+    );
+  }
+
+  if (!client) {
+    client = createClient(supabaseUrl, supabaseAnonKey);
+  }
+
+  return client;
+}
+
+// Create the client only when a guarded Supabase operation is actually used.
+// This prevents a missing EAS environment variable from crashing the whole app
+// during module loading; calculator screens can still run without Supabase.
+export const supabase = new Proxy({} as SupabaseClient, {
+  get(_target, property) {
+    const currentClient = getSupabaseClient();
+    const value = Reflect.get(currentClient, property, currentClient);
+    return typeof value === 'function' ? value.bind(currentClient) : value;
+  },
+});
 
 export interface BordroKayit {
   id: string;
