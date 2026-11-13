@@ -1,9 +1,17 @@
 import { createClient } from '@supabase/supabase-js';
 
-const supabaseUrl = process.env.EXPO_PUBLIC_SUPABASE_URL || '';
-const supabaseAnonKey = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY || '';
+const supabaseUrl = process.env.EXPO_PUBLIC_SUPABASE_URL?.trim() || '';
+const supabaseAnonKey = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY?.trim() || '';
 
-export const supabase = createClient(supabaseUrl, supabaseAnonKey);
+const fallbackUrl = 'https://example.supabase.co';
+const fallbackAnonKey = 'public-anon-key';
+
+export const isSupabaseConfigured = () => Boolean(supabaseUrl && supabaseAnonKey);
+
+export const supabase = createClient(
+  isSupabaseConfigured() ? supabaseUrl : fallbackUrl,
+  isSupabaseConfigured() ? supabaseAnonKey : fallbackAnonKey,
+);
 
 export interface BordroKayit {
   id: string;
